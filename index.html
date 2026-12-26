@@ -492,7 +492,8 @@ function decorate() {
   { const lk = $('leak').value, pv = $('pt').value, bv = $('base').value, ok = TAB && nf >= 2 && lk !== '' && lk !== '3' && pv !== '' && bv !== '';
     for (const o of $('gap').options) if (o.value === '0' || o.value === '1') o.disabled = !!ok && !pv.split(',').some(pt => bv.split(',').some(b => adTri(+lk, +pt, nf, +b, +o.value) !== undefined)); }
   const keep = { base: !$('baseFld').hidden && !ABS, nf: !ABS, pt: !ABS };   // 値が決まっていて選べないだけの項目(どこでも同じ・朝イチの 0 スルーなど)は、その値を見せる
-  for (const id in off) { const sel = $(id), f = fld(id); f.hidden = false; f.classList.toggle('off', off[id]); sel.disabled = off[id]; sel.dataset.off = off[id] ? '1' : '';
+  const gone = { kake: !!TAB, prev: !!TAB };   // 継続判断でそもそも使わない項目は、グレーではなく出さない
+  for (const id in off) { const sel = $(id), f = fld(id); f.hidden = !!gone[id]; f.classList.toggle('off', off[id]); sel.disabled = off[id]; sel.dataset.off = off[id] ? '1' : '';
     if (off[id] && !keep[id]) { sel.dataset.prevv = sel.value; const d = document.createElement('option'); d.value = '__off'; d.textContent = '—'; sel.appendChild(d); sel.value = '__off'; } }
 }
 // CZ をスルーした時: 見えた情報込みで、続行した場合の値と判定。喰ポイントと RUSH 間 G 数はまとめた区分で選ぶので、中のマス全部を出して幅で示す
