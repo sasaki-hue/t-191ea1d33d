@@ -114,6 +114,13 @@ select:disabled{background:#eee;color:#999;cursor:not-allowed}
   .sw.on .swv{color:#8a5a00}
   .fld.off{opacity:.45}
   .fld.off select{background:#eee;cursor:not-allowed}
+  /* 上の数値 3 つは、1 つの枠に横並びで小さくまとめる */
+  .kpi{gap:0;flex-wrap:nowrap;border:1px solid var(--border);border-radius:4px;background:#fff;margin-bottom:10px}
+  .kpi div{min-width:0;border:0;border-radius:0;background:none;padding:7px 4px;text-align:center}
+  .kpi div + div{border-left:1px solid var(--border)}
+  .kpi .v{font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+  .kpi .k{font-size:10px;display:block;line-height:1.3}
+  @media (max-width:480px){ .kpi .v{font-size:13px} }
   .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
   .chip{font:inherit;font-size:15px;padding:9px 14px;border:1px solid var(--border);border-radius:4px;background:#fff;color:inherit;cursor:pointer;min-width:64px}
   .chip.on{background:#f8d9a0;border-color:#b8860b;font-weight:700}
@@ -503,9 +510,9 @@ function renderThrough(pts, nf, bands, gap, sa, th, toYen, fmtY, pc, cl, zopt) {
   const mark = ['×', '○', '△'], vd = verdict(cells), vName = ['やめ', '続行', '条件で分かれる'], vCls = ['minus', 'plus', ''];
   const yens = cells.map(c => toYen(c.v.ev, c.v.bet, c.v.cash).evYen), rr = a => { const [lo, hi] = mm(a).map(x => (x * 100).toFixed(0)); return lo === hi ? lo + '%' : lo + '〜' + hi + '%'; };
   $('kpi').hidden = false;
-  $('kpi').innerHTML = `<div><span class="v ${vCls[vd]}">${rng(cells.map(c => c.v.roi), pc)}</span><span class="k">続行した場合の出玉率</span></div>`
-    + `<div><span class="v ${vCls[vd]}">${rng(yens, fmtY)} 円</span><span class="k">続行した場合の期待値</span></div>`
-    + `<div><span class="v">${rng(cells.map(c => c.v.f.rel), pc)}</span><span class="k">次の RUSH での解放の見込み</span></div>`;
+  $('kpi').innerHTML = `<div><span class="v ${vCls[vd]}">${rng(cells.map(c => c.v.roi), pc)}</span><span class="k">出玉率</span></div>`
+    + `<div><span class="v ${vCls[vd]}">${rng(yens, fmtY)} 円</span><span class="k">期待値</span></div>`
+    + `<div><span class="v">${rng(cells.map(c => c.v.f.rel), pc)}</span><span class="k">解放の見込み</span></div>`;
   $('ninfo').textContent = `続行 = 次の信号まで打ち、またスルーしたら出玉率 ${pc(th)} 以上の時だけ続ける前提の値。` + (cells.length > 1 ? `選んだ区分には ${cells.length} 通りの状態が入っていて、値はその幅。` : '') + `色は出玉率 ${pc(th)} が境(± 0.5pt は境目)。`;
   // 1 つ目の表: RUSH 間 G 数ごと(選んだ喰ポイント・示唆・カードで、100G 刻みの全部。選んだ区分の行に色)
   {
