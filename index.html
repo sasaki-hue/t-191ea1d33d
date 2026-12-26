@@ -388,8 +388,9 @@ function renderCore() {
       const pv = $('pt').value;
       if (pv === '') setOpts($('base'), 'g-', SEL0);
       else { const bg = adGroups(BS_ALL, b => adSigBand(+k0, pv.split(',').map(Number), +n0, b));
-        setOpts($('base'), 'g' + k0 + n0 + pv, SEL0 + bg.map((g, i) => `<option value="${g.v.join()}">${adBandLabel(g.v, i, bg.length)}</option>`).join(''));
-        if (bg.length === 1) { $('base').selectedIndex = 1; $('base').disabled = true; } }
+        // 108% をまたがず 1 つにまとまる時も、G 数で値は変わるので選べるようにする(100G 刻み、データのある所だけ)
+        const fine = bg.length === 1 ? BS_ALL.filter(b => adGaps(+n0).some(g => adTri(+k0, +pv, +n0, b, g) !== undefined)) : null;
+        setOpts($('base'), 'g' + k0 + n0 + pv, SEL0 + (fine ? fine.map(b => `<option value="${b}">${b * 100}〜${b * 100 + 99}G</option>`) : bg.map((g, i) => `<option value="${g.v.join()}">${adBandLabel(g.v, i, bg.length)}</option>`)).join('')); }
     }
   } else { setOpts($('pt'), 'f', PT_FINE); setOpts($('base'), 'f', BASE_FINE); }
   const kv = TAB ? '0' : $('kake').value, isCut = kv === '2' || kv === '3', isAsa = kv === '3', lkv = $('leak').value, absorbed = TAB === 1 && lkv === '3'; ABS = absorbed;
@@ -470,6 +471,9 @@ function decorate() {
     nf: $('nf').disabled, pt: $('pt').disabled,
     base: $('baseFld').hidden || $('base').disabled, gap: $('gapFld').hidden, zone: $('zoneFld').hidden,
   };
+  // 継続判断: 前回の CZ 当選G のうち、選んだ RUSH 間 G 数ではデータが無い選択肢(起こりにくい組み合わせ)は選べなくする
+  { const lk = $('leak').value, pv = $('pt').value, bv = $('base').value, ok = TAB && nf >= 2 && lk !== '' && lk !== '3' && pv !== '' && bv !== '';
+    for (const o of $('gap').options) if (o.value === '0' || o.value === '1') o.disabled = !!ok && !pv.split(',').some(pt => bv.split(',').some(b => adTri(+lk, +pt, nf, +b, +o.value) !== undefined)); }
   const keep = { base: !$('baseFld').hidden && !ABS, nf: !ABS, pt: !ABS };   // 値が決まっていて選べないだけの項目(どこでも同じ・朝イチの 0 スルーなど)は、その値を見せる
   for (const id in off) { const sel = $(id), f = fld(id); f.hidden = false; f.classList.toggle('off', off[id]); sel.disabled = off[id]; sel.dataset.off = off[id] ? '1' : '';
     if (off[id] && !keep[id]) { sel.dataset.prevv = sel.value; const d = document.createElement('option'); d.value = '__off'; d.textContent = '—'; sel.appendChild(d); sel.value = '__off'; } }
