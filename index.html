@@ -112,6 +112,8 @@ select:disabled{background:#eee;color:#999;cursor:not-allowed}
   .sws{font-size:12px;color:#7a5c1e}
   .swv{font-size:13px;font-weight:700;color:#8a8273;flex:none}
   .sw.on .swv{color:#8a5a00}
+  .fld.off{opacity:.45}
+  .fld.off select{background:#eee;cursor:not-allowed}
   .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
   .chip{font:inherit;font-size:15px;padding:9px 14px;border:1px solid var(--border);border-radius:4px;background:#fff;color:inherit;cursor:pointer;min-width:64px}
   .chip.on{background:#f8d9a0;border-color:#b8860b;font-weight:700}
@@ -357,7 +359,7 @@ function setTab(t) {
   $('cardFld').hidden = $('leakFld').hidden = !t; $('kakeFld').hidden = !!t;
   $('ptLab').textContent = t ? 'いまの喰ポイント(今回のスルーを含む)' : '喰ポイント(CZ スルー + 駆け抜けの回数)';
   $('nfLab').textContent = t ? 'CZ スルー回数(今回のスルーを含む)' : 'CZ スルー回数';
-  $('tabhint').textContent = t ? '上から順に選んでください。出玉率が基準(108%)をまたがない項目は出ません。' : '';
+  $('tabhint').textContent = t ? '上から順に選んでください。グレーの項目は、いまの選択では値に効かない項目です。' : 'グレーの項目は、いまの選択では値に効かない項目です。';
   $('swv').textContent = t ? 'オン' : 'オフ'; $('tab1').setAttribute('aria-checked', t ? 'true' : 'false');
   document.querySelectorAll('h2')[1].textContent = t ? '2. CZ をスルーした直後の状態(継続判断)' : '2. 台の状態を選ぶ';
   $('baseFld').querySelector('label').textContent = t ? 'RUSH 間 G 数(いまスルーした CZ が終わった時点)' : '前回 CZ 終了時 RUSH 間 G 数';
@@ -398,12 +400,12 @@ function renderCore() {
   // CZ をスルーした時は、選んだ区分の中で判定が変わる時だけ、前回の CZ 当選G とスルーした CZ の当選G を聞く
   const selP = TAB && ptv !== '' ? ptv.split(',').map(Number) : [], selB = TAB && v('base') !== '' ? v('base').split(',').map(Number) : [], kk0 = +v('leak');
   const differs = f => selP.some(pt => selB.some(b => f(pt, b))), adDiff = (x, y) => adDec(x) && adDec(y) && x !== y;
-  const gapOn = nfv !== '' && +nfv >= 2 && !absorbed && (!TAB || differs((pt, b) => adDiff(adTri(kk0, pt, +nfv, b, 0), adTri(kk0, pt, +nfv, b, 1))));
+  const gapOn = nfv !== '' && +nfv >= 2 && !absorbed;   // 前回の CZ 当選G は、値が変わらない所でも必ず出す
   $('gapFld').hidden = !gapOn;
   // スルーした CZ の当選G: 1 スルーで、RUSH 間 100〜400G 台だけ(それ以外は判定がほぼ変わらない)
   const bandsSel = nfv === '1' && v('base') !== '' ? v('base').split(',').map(Number) : [];
   const zn = [...new Set(bandsSel.filter(b => b >= 1 && b <= 4).flatMap(b => Object.keys(P.ZONE.ZN).filter(k => +k.split('_')[0] === b && k.split('_')[1] !== '外').map(k => k.split('_')[1])))].sort((x, y) => x - y);
-  const showZ = zn.length > 0 && !isCut && !absorbed && (!TAB || differs((pt, b) => zn.concat('外').some(z => P.ZONE.ZN[b + '_' + z] && adDiff(adTri(kk0, pt, 1, b, null), adTri(kk0, pt, 1, b, null, z))))), zs = $('zone');
+  const showZ = zn.length > 0 && !isCut && !absorbed, zs = $('zone');
   setOpts(zs, zn.join(), '<option value="">分からない</option>' + zn.map(z => `<option value="${z}">${P.ZONE.ZR[z][0]}〜${P.ZONE.ZR[z][1]}G</option>`).join('') + '<option value="外">そのほか</option>');
   $('zoneFld').hidden = !showZ;
   const zopt0 = showZ && zs.value ? { zone: zs.value } : undefined;
@@ -457,19 +459,20 @@ function renderCore() {
   $('ninfo').textContent = bad ? 'この組み合わせはありません(喰ポイントが、前回の RUSH 後に増えた回数より少なくなっています)。'
     : rows ? '着席G = 最後の信号(CZ または RUSH)からの G 数。期待値は円。サンプル数は、その着席G まで信号が無かった件数。朝イチと切断した直後の 0スルーは、RUSH まで打ち切る場合の値(スルー後の移り方を集計していないため)。' : `この条件はサンプルが ${P.NMIN} 件未満のため、表示できません(起こりにくい組み合わせです)。`;
 }
-function render() { renderCore(); decorate(); }
+const SEL0_TEXT = '選択してください';
+function render() { document.querySelectorAll('select[data-off="1"]').forEach(x => { x.disabled = false; x.dataset.off = ''; const d = x.querySelector('option[value="__off"]'); if (d) { d.remove(); x.value = x.dataset.prevv || ''; } }); renderCore(); decorate(); }
 // 継続判断の見た目: 選択肢はプルダウン。前の項目を選ぶと次が出る。判定に関係しない項目は出さない。差枚とエンドカードは、判定が出た後に「分かる時だけ」として出す
 function decorate() {
-  const fld = id => $(id).parentElement, lv = $('leak').value, nv = $('nf').value, pv = $('pt').value, abs = ABS;
-  let more = $('moreNote');
-  if (!TAB) { fld('nf').hidden = fld('pt').hidden = fld('sa').hidden = false; if (more) more.hidden = true; return; }
-  fld('nf').hidden = lv === '' || abs;
-  fld('pt').hidden = lv === '' || nv === '' || abs;          // 喰ポイントは、判定が同じでも必ず選べる(打てないことの確認にも使う)
-  if (pv === '' || $('base').disabled) $('baseFld').hidden = true;
-  if ($('base').value === '') $('gapFld').hidden = $('zoneFld').hidden = true;
-  const done = !$('out').hidden && !abs;
-  if (!more) { more = document.createElement('div'); more.id = 'moreNote'; more.className = 'more'; more.textContent = '分かる時だけ選ぶ(選ぶと判定に反映されます)'; fld('sa').before(more); }
-  more.hidden = fld('sa').hidden = $('cardFld').hidden = !done;
+  // どの項目も必ず置く。いまの選択では効かない項目は、隠さずにグレーにして選べなくする
+  const fld = id => $(id).parentElement, nf = $('nf').value === '' ? -1 : +$('nf').value;
+  const off = {
+    leak: !TAB, card: !TAB || ABS, kake: !!TAB, prev: !!TAB || nf < 1, sa: !!TAB && ABS,
+    nf: $('nf').disabled, pt: $('pt').disabled,
+    base: $('baseFld').hidden || $('base').disabled, gap: $('gapFld').hidden, zone: $('zoneFld').hidden,
+  };
+  const keep = { base: !$('baseFld').hidden && !ABS, nf: !ABS, pt: !ABS };   // 値が決まっていて選べないだけの項目(どこでも同じ・朝イチの 0 スルーなど)は、その値を見せる
+  for (const id in off) { const sel = $(id), f = fld(id); f.hidden = false; f.classList.toggle('off', off[id]); sel.disabled = off[id]; sel.dataset.off = off[id] ? '1' : '';
+    if (off[id] && !keep[id]) { sel.dataset.prevv = sel.value; const d = document.createElement('option'); d.value = '__off'; d.textContent = '—'; sel.appendChild(d); sel.value = '__off'; } }
 }
 // CZ をスルーした時: 見えた情報込みで、続行した場合の値と判定。喰ポイントと RUSH 間 G 数はまとめた区分で選ぶので、中のマス全部を出して幅で示す
 function renderThrough(pts, nf, bands, gap, sa, th, toYen, fmtY, pc, cl, zopt) {
