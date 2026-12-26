@@ -394,7 +394,7 @@ function renderCore() {
     }
   } else { setOpts($('pt'), 'f', PT_FINE); setOpts($('base'), 'f', BASE_FINE); }
   const kv = TAB ? '0' : $('kake').value, isCut = kv === '2' || kv === '3', isAsa = kv === '3', lkv = $('leak').value, absorbed = TAB === 1 && lkv === '3'; ABS = absorbed;
-  $('pt').disabled = isCut || absorbed || (TAB === 1 && $('pt').options.length === 2); if (isCut) $('pt').selectedIndex = Math.min(1, $('pt').options.length - 1);
+  $('pt').disabled = isCut || absorbed || (TAB === 1 && $('pt').options.length === 2); if (isCut) $('pt').value = '-1';
   $('nf').disabled = isAsa || absorbed; if (isAsa) $('nf').value = '0';
   const v = id => $(id).value, nfv = v('nf'), ptv = v('pt');
   $('baseFld').hidden = !(nfv !== '' && +nfv > 0) || absorbed;
@@ -461,7 +461,17 @@ function renderCore() {
     : rows ? '着席G = 最後の信号(CZ または RUSH)からの G 数。期待値は円。サンプル数は、その着席G まで信号が無かった件数。朝イチと切断した直後の 0スルーは、RUSH まで打ち切る場合の値(スルー後の移り方を集計していないため)。' : `この条件はサンプルが ${P.NMIN} 件未満のため、表示できません(起こりにくい組み合わせです)。`;
 }
 const SEL0_TEXT = '選択してください';
-function render() { document.querySelectorAll('select[data-off="1"]').forEach(x => { x.disabled = false; x.dataset.off = ''; const d = x.querySelector('option[value="__off"]'); if (d) { d.remove(); x.value = x.dataset.prevv || ''; } }); renderCore(); decorate(); }
+// 未選択(「選択してください」)は作らない: 空の項目には先頭の選択肢を入れ、空の選択肢そのものを消す。後ろの項目の選択肢は前の項目で決まるので、上から順に埋めて計算し直す
+const FILL = ['leak', 'kake', 'nf', 'pt', 'base', 'gap'];
+function fillDefaults() {
+  for (let n = 0; n < 8; n++) {
+    const id = FILL.find(id => { const x = $(id); return !x.disabled && !x.parentElement.hidden && x.value === '' && [...x.options].some(o => o.value !== '' && !o.disabled); });
+    if (!id) break;
+    $(id).value = [...$(id).options].find(o => o.value !== '' && !o.disabled).value; renderCore();
+  }
+  for (const id of FILL) for (const o of [...$(id).options]) if (o.value === '' && $(id).value !== '') o.remove();
+}
+function render() { document.querySelectorAll('select[data-off="1"]').forEach(x => { x.disabled = false; x.dataset.off = ''; const d = x.querySelector('option[value="__off"]'); if (d) { d.remove(); x.value = x.dataset.prevv || ''; } }); renderCore(); fillDefaults(); decorate(); }
 // 継続判断の見た目: 選択肢はプルダウン。前の項目を選ぶと次が出る。判定に関係しない項目は出さない。差枚とエンドカードは、判定が出た後に「分かる時だけ」として出す
 function decorate() {
   // どの項目も必ず置く。いまの選択では効かない項目は、隠さずにグレーにして選べなくする
