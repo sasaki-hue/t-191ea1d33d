@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
 <title>スマスロ東京喰種 喰ポイント別 期待値表</title>
 <style>
   :root{
@@ -247,7 +248,7 @@ function evaluate(pt, kake, nf, band, g, src, gap, sa, nfq, opt) {   // opt = { 
   const cashBy = [cost].concat(c.slice(10).map(x => Math.max(x + dC + P.GAP.cj * (dGap + dInfo + dZ), 0)));
   const c0 = C[pre + kb + '0'] || c, tyNon = c0[3] + (P.SA[sa] || 0) + (kkOn ? K.ty[kake] : 0);  // TY は着席G で分けない(着席 0G のマスの値)
   let rel = 0;
-  const seen = opt && opt.leak != null && opt.leak >= 0;   // 漏れ示唆を見た(2026-12-26 sasaki): CZ スルー回数・駆け抜けによらず、1 つ前の喰pt までは満タンでなかった
+  const seen = opt && opt.leak != null && opt.leak >= 0;   // 漏れ示唆を見た(2026-12-26): CZ スルー回数・駆け抜けによらず、1 つ前の喰pt までは満タンでなかった
   if (pt >= 0) { const q = seen ? pt - 1 : pt - (nfq == null ? nf : nfq) - kake; if (q < 0) return { bad: true }; for (let i = 0; i < 6; i++) rel += m[i] * prel(src, q, pt, i); }
   const rel0 = rel;
   // 漏れ示唆: 解放の見込み(オッズ)に、示唆ごとの倍率(アプリ実測)を掛ける。喰pt 6 以下は見込み 0 なので、アプリの 7 以下の実測(約 1%)から始める
