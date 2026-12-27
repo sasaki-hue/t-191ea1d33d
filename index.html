@@ -419,8 +419,8 @@ function renderCore() {
   $('zoneFld').hidden = !showZ;
   const zopt0 = showZ && zs.value ? { zone: zs.value } : undefined;
   setOpts($('prev'), TAB ? 't' : 's', '<option value="0">平均的(分からない)</option><option value="1">中漏れ以上なし</option>' + (TAB ? '<option value="2">中漏れ以上あり</option>' : ''));
-  $('prevFld').hidden = TAB ? absorbed : !(+$('nf').value >= 1);
-  const prevS = !TAB && +$('nf').value >= 1 && $('prev').value === '1', ekOn = !TAB && (kv === '0' || kv === '1'), zopt1 = prevS ? Object.assign({ leak: 0 }, zopt0) : zopt0, zopt = zopt1;   // 前任者が中漏れ以上を見ていない = 直前のスルーの示唆が小
+  $('prevFld').hidden = true;   // 前任者の考慮は外した(2026-12-27 sasaki: すべて平均状態、欄も出さない)。計算(P.PREV_OR / PREV_OR2、opt.ps)は残してある
+  const prevS = false, ekOn = !TAB && (kv === '0' || kv === '1'), zopt1 = prevS ? Object.assign({ leak: 0 }, zopt0) : zopt0, zopt = zopt1;   // 前任者が中漏れ以上を見ていない = 直前のスルーの示唆が小
   if (absorbed) {   // 吸収なし = すでに満タン。次の RUSH で解放が確定
     $('out').hidden = false; $('path').textContent = '漏れ示唆 ' + $('leak').selectedOptions[0].textContent; $('outTitle').textContent = '3. 続行した場合の値'; $('tEV').innerHTML = '';
     $('kpi').hidden = false; $('kpi').innerHTML = '<div><span class="v plus">解放が確定</span><span class="k">次の RUSH での解放の見込み</span></div>';
@@ -505,7 +505,7 @@ function decorate() {
   // いまの選択では効かない項目は出さない(2026-12-26。前はグレーで残していた)
   const fld = id => $(id).parentElement, nf = $('nf').value === '' ? -1 : +$('nf').value;
   const off = {
-    leak: !TAB, card: !TAB || ABS, kake: !!TAB, prev: TAB ? ABS : nf < 1,
+    leak: !TAB, card: !TAB || ABS, kake: !!TAB, prev: true,
     nf: $('nf').disabled, pt: $('pt').disabled,
     base: $('baseFld').hidden || $('base').disabled, gap: $('gapFld').hidden, zone: $('zoneFld').hidden,
   };
@@ -522,7 +522,7 @@ function renderThrough(pts, nf, bands, gap, sa, th, toYen, fmtY, pc, cl, zopt) {
   $('tEV').innerHTML = '';
   const zone = zopt && zopt.zone;
   if (zone && zone !== '外') bands = bands.filter(b => P.ZONE.ZN[b + '_' + zone]);
-  const card = +$('card').value, leak = +$('leak').value, ps = +$('prev').value || 0;
+  const card = +$('card').value, leak = +$('leak').value, ps = 0;
   const run = opt => { const a = []; for (const pt of pts) for (const b of bands) { const v = contAvg(pt, nf, b, gap, opt, sa, th); if (v) a.push({ pt, b, v }); } return a; };
   const cells = run({ card, leak, zone, ps });
   if (!cells.length) { $('ninfo').textContent = `この条件はサンプルが ${P.NMIN} 件未満のため、表示できません(起こりにくい組み合わせです)。`; return; }
@@ -585,9 +585,9 @@ $('how').innerHTML = `
 ・漏れ示唆(小・中・大)を見た時の解放の見込みは、CZ スルー回数と駆け抜けによらない。吸収なし以外の示唆が出た = その獲得より前には満タンでなかった、なので、1 つ前の喰ポイントまでは満タンでなかったものとして数える。アプリの記録(CZ スルー時の示唆 3,957 回)でも、同じ示唆・同じ喰ポイントの中で、駆け抜けの有無による解放の割合の差は 小 +0.6pt(± 1.2)/ 中 +3.1pt(± 9.0)で、差は見えない。<br>
 ・「継続判断」は前回の RUSH(駆け抜けかどうか)を聞かない。駆け抜け / 駆け抜けでない の 2 通りの平均で出す(残る差は TY と RUSH までの G 数の分で、出玉率 1pt 前後)。切断の後も、1スルー以上は差が無いので同じ表(喰ポイントは 6 以下)。吸収なし = すでに満タンで、次の RUSH で解放が確定。<br>
 ・表の行は液晶G(台の画面の G 数)10G ごと。アプリ検証の記録(設定 1・2、約 8,900 区間)から、CZ / RUSH 終了直後の規定G の割合を、前回の RUSH が駆け抜けかどうか × CZ スルー回数ごとに数えた(3 スルー以上は駆け抜けを分けない)。CZ は「液晶G が規定G に届く」か「規定以外(実G 1G ごとに 1/525)」で決まり、前兆(アプリの実測。規定は中央 32G)のあとに始まるとして、台を動かして「次の CZ まで」を出している。前兆中の台には座れない(前の人がやめない)ものとして、その液晶G で前兆に入っていない台だけを数える。スイカ(1/100.5)で液晶G が 10G(74%)・100G(25%)・600G(1%)進む決まりは web の解析値で、アプリの実測(規定G に届くまでの実G が規定G の 74〜76%)と合う。出玉率は、ホールの履歴の実G のマスの「次の CZ まで」の部分だけを、この値に置き換えたもの(CZ 以降はホールの履歴のまま)。CZ 以降は、その液晶G の台の平均の実G(液晶 300G なら実G 約 240G)のマスを使う。朝イチと切断直後は、規定G の割合が取れていないので実G(着席G)の表のまま。<br>
-・継続判断の「前任者が見た漏れ示唆」= 中漏れ以上なし: 今回より前の示唆が全部 小 だった時の解放率を、アプリの記録(設定 1・2)の実測で反映する。今回 小・喰pt 8〜12 で 3.3%(14 / 425。全体は 11.9%)、今回 中・喰pt 8〜12 で 22.9%(8 / 35。全体は 42.7%)。「中漏れ以上あり」= 今回より前に中漏れか大漏れを見ていた時で、今回 小・喰pt 8〜12 で 29.5%(61 / 207)、今回 中・喰pt 8〜12 で 51.2%(42 / 82)。今回が大漏れの時は件数が少ないので、どちらも動かさない。<br>
+
 ・1 スルーの「CZ 当選G(液晶G)」: スルーした CZ が当たった時の液晶G が 350G 未満か以上か。アプリの記録(設定 1・2、1 スルー直後 2,035 件)で、液晶 350G 以上だと次の CZ までの実G が長い(同じ実G の帯の中で 約 ${P.GAP1.D}G。件数が少なく幅がある)。液晶 350G 以上の割合は、実G の当選G が 0〜199G で 2%、200G 台で 22%、300G 台で 74%、400G 以上は 100%。2 スルー以上の「前回の CZ 当選G」は、ホールの履歴の実G での区分のまま。<br>
-・「前任者が見た漏れ示唆」(1 スルー以上の時): 平均的 = 示唆は分からないものとして、ホールの履歴の平均。中漏れ以上なし = 直前のスルーの示唆が小だったとして、継続判断と同じ計算(1 つ前の喰ポイントまでは満タンでなかった + 小の時の倍率)。示唆が悪くてやめた台を想定する時に選ぶ。<br>
+・前任者が見た漏れ示唆は考慮しない(分からないものとして、平均の値)。<br>
 ・通常の表(座る時)の値では、スルー後に出る示唆の割合を、吸収なし(スルーより前に満タンになっていた割合、履歴から)と、小・中・大(アプリの記録の出方)に分けて織り込んでいる。<br>
 ・エンドカードと漏れ示唆は互いに無関係に出るものとして扱っている。持ちメダルを使う場合の現金で買う枚数は、スルー後も持ちメダルが残っている前提の近似。<br>
 ・含まないもの: 朝イチに CZ をスルーした後の台、上記以外の液晶の示唆(招待状など)、設定差。`;
